@@ -1,6 +1,10 @@
 # Shared streaming functions for Vinyl Icecast.
 # Expects: BACKEND DEVICE TARGET SIL_DB SIL_SEC and arrays ENC, OUT_OPTS, IN_OPTS.
 
+# bashio enables errexit; stopping ffmpeg on purpose returns non-zero codes,
+# which must not end the add-on.
+set +o errexit
+
 log() {
     if declare -F bashio::log.info >/dev/null; then bashio::log.info "$*"; else echo "[$(date +%T)] $*"; fi
 }
@@ -8,7 +12,7 @@ log() {
 # Capture and send to Icecast; restart on failure until terminated.
 encoder_loop() {
     local child=""
-    trap '[ -n "$child" ] && kill "$child" 2>/dev/null; wait "$child" 2>/dev/null; exit 0' TERM
+    trap 'kill "$child" 2>/dev/null || true; wait "$child" 2>/dev/null || true; exit 0' TERM
     while true; do
         ffmpeg -hide_banner -loglevel warning -nostdin "${IN_OPTS[@]}" \
             -f "$BACKEND" -i "$DEVICE" -ac 2 "${ENC[@]}" "${OUT_OPTS[@]}" "$TARGET" &
@@ -30,8 +34,8 @@ start_encoder() {
 stop_encoder() {
     [ -z "$ENC_PID" ] && return
     log "No sound for ${SIL_SEC} s, stopping stream"
-    kill "$ENC_PID" 2>/dev/null
-    wait "$ENC_PID" 2>/dev/null
+    kill "$ENC_PID" 2>/dev/null || true
+    wait "$ENC_PID" 2>/dev/null || true
     ENC_PID=""
 }
 
