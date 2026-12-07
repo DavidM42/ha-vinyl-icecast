@@ -1,0 +1,41 @@
+name: Vinyl Icecast
+version: "1.1.0"
+slug: vinyl_icecast
+description: Stream a sound card input (e.g. a turntable) to Icecast
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+init: false
+audio: true
+ports:
+  8000/tcp: 8000
+ports_description:
+  8000/tcp: Icecast (listeners connect here)
+options:
+  stream_name: Vinyl
+  mount: vinyl
+  codec: mp3
+  bitrate: 320
+  input_backend: alsa
+  input_device: default
+  source_password: change-me-source
+  admin_password: change-me-admin
+  remote_target: ""
+  stream_only_when_playing: true
+  silence_threshold_db: -50
+  silence_seconds: 60
+schema:
+  stream_name: str
+  mount: match(^[A-Za-z0-9_-]+$)
+  codec: list(mp3|opus)
+  bitrate: int(64,320)
+  input_backend: list(alsa|pulse)
+  input_device: str
+  source_password: match(^[A-Za-z0-9._-]{8,}$)
+  admin_password: match(^[A-Za-z0-9._-]{8,}$)
+  remote_target: str?
+  stream_only_when_playing: bool
+  silence_threshold_db: int(-90,-20)
+  silence_seconds: int(5,900)
