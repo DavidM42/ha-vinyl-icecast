@@ -32,22 +32,49 @@ fi
 ONLY_PLAYING=$(bashio::config 'stream_only_when_playing')
 SIL_DB=$(bashio::config 'silence_threshold_db')
 SIL_SEC=$(bashio::config 'silence_seconds')
+PLAY_SEC=$(bashio::config 'playing_silence_seconds')
 OUT_OPTS=(-ice_name "$NAME")
 IN_OPTS=()
 source /usr/bin/stream-lib.sh
+source /usr/bin/sensor-lib.sh
 
-stream() {
+# Called by level_monitor.
+on_sound() {
+    if [ "$ONLY_PLAYING" = "true" ]; then start_encoder "Sound detected, starting stream"; fi
+    sensor_set playing on
+    if [ "$ONLY_PLAYING" = "true" ]; then sensor_set streaming on; fi
+}
+on_short_silence() {
+    sensor_set playing off
+}
+on_long_silence() {
     if [ "$ONLY_PLAYING" = "true" ]; then
-        gated_stream
-    else
-        log "Streaming continuously"
-        encoder_loop
+        stop_encoder
+        sensor_set streaming off
     fi
 }
 
+# Start idle: nothing counts as playing until the level monitor hears sound.
+stream() {
+    sensor_set playing off
+    if [ "$ONLY_PLAYING" = "true" ]; then
+        log "Waiting for sound (stream stops after ${SIL_SEC} s below ${SIL_DB} dB)"
+        sensor_set streaming off
+    else
+        start_encoder "Streaming continuously"
+        sensor_set streaming on
+    fi
+    level_monitor
+}
+
+sensor_start
+trap 'exit 0' TERM
+trap 'sensor_stop' EXIT
+
 if [ -n "$REMOTE" ]; then
     log "Remote target set, not starting the local Icecast server"
-    stream
+    stream &
+    wait "$!"
     exit 0
 fi
 

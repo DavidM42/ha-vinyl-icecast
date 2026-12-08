@@ -1,6 +1,6 @@
 # Vinyl Icecast add-on for Home Assistant
 
-Streams a sound card input (for example a turntable) to Icecast, only while a record is playing.
+Streams a sound card input (for example a turntable) to Icecast, only while a record is playing, and adds Home Assistant sensors for whether a record is playing and whether the stream is on.
 
 ## Install
 
